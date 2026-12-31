@@ -35,7 +35,6 @@
         .stats-table td.clickable { cursor: pointer; color: #3498db; font-weight: bold; text-decoration: underline; transition: background-color 0.2s; }
         .stats-table td.clickable:hover { background-color: #d6eaf8; border-radius: 4px; }
         .stats-table td.total { font-weight: bold; color: #e74c3c; }
-        .highlight { background-color: #fff3cd !important; transition: background-color 0.3s; }
         .raw-data-section { display: none; margin-top: 30px; }
         .raw-data-section h2 { color: #2c3e50; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #ecf0f1; }
         .raw-table-wrapper { max-height: 500px; overflow: auto; border: 1px solid #ecf0f1; border-radius: 8px; }
@@ -138,12 +137,11 @@
     </div>
 
     <script>
-        // 全局變數
         let allRows = [];
         let statsData = {};
         let airlineOrder = [];
 
-        // 已知航空公司對照表（關鍵字 -> 顯示名稱）
+        // 航空公司關鍵字對照表
         const airlineMap = [
             { keywords: ['華航', 'CI', '中華航空'], name: '華航 CI' },
             { keywords: ['虎航', 'IT', '台灣虎航'], name: '虎航 IT' },
@@ -159,12 +157,11 @@
             { keywords: ['國泰', 'CX', 'CPA'], name: '國泰 CX' },
             { keywords: ['樂桃', 'MM', 'APJ'], name: '樂桃 MM' },
             { keywords: ['酷航', 'TR', 'SCO'], name: '酷航 TR' },
-            { keywords: ['亞航', 'AK', 'D7', 'AXM'], name: '亞航 AK' },
+            { keywords: ['亞航', 'AK', 'D7', 'AXM', 'AirAsia'], name: '亞航 AK' },
         ];
 
         const checkTypes = ['PF', 'TS', 'DY', 'WK', 'BLC'];
 
-        // 處理檔案選擇
         function handleFileSelect(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -181,7 +178,6 @@
                     processWorkbook(workbook);
                     showLoading(false);
                 } catch (error) {
-                    console.error('分析檔案時發生錯誤:', error);
                     showStatus('分析檔案時發生錯誤: ' + error.message, 'error');
                     showLoading(false);
                 }
@@ -193,7 +189,6 @@
             reader.readAsArrayBuffer(file);
         }
 
-        // 處理貼上資料
         function handlePasteData() {
             const pasteText = document.getElementById('pasteInput').value.trim();
             if (!pasteText) {
@@ -204,7 +199,6 @@
             showLoading(true);
 
             try {
-                // 以換行分割列；處理可能包含換行的引號欄位
                 const rawLines = pasteText.split(/\r?\n/);
                 const rows = [];
                 let currentRow = [];
@@ -215,7 +209,6 @@
                     const line = rawLines[i];
                     if (line === '' && !inQuotes) continue;
 
-                    // 逐字元解析，處理引號內的換行與Tab
                     for (let j = 0; j < line.length; j++) {
                         const ch = line[j];
                         if (ch === '"') {
@@ -227,9 +220,8 @@
                             currentCell += ch;
                         }
                     }
-                    // 行尾
                     if (inQuotes) {
-                        currentCell += '\n'; // 引號內換行保留
+                        currentCell += '\n';
                     } else {
                         currentRow.push(currentCell);
                         currentCell = '';
@@ -252,7 +244,6 @@
             }
         }
 
-        // 重置分析狀態
         function resetAnalysis() {
             allRows = [];
             statsData = {};
@@ -264,7 +255,6 @@
             document.getElementById('rawBody').innerHTML = '';
         }
 
-        // 處理工作簿（Excel）
         function processWorkbook(workbook) {
             const sheetNames = workbook.SheetNames;
             const dateSheets = sheetNames.filter(n => /^[0-9]{4}$/.test(n));
@@ -291,7 +281,6 @@
                     if (!row || !row[0] || typeof row[0] !== 'string') continue;
                     const cellA = row[0].trim();
                     if (!cellA || cellA.includes('機號') || cellA.includes('航空公司') || cellA.includes('注意')) continue;
-                    // 跳過非航班列（例如純文字備註）
                     if (cellA.length > 30 && !cellA.includes('B-') && !cellA.includes('VN') && !cellA.includes('HL') && !cellA.includes('UA') && !cellA.includes('CZ') && !cellA.includes('7C') && !cellA.includes('TW') && !cellA.includes('VN-A')) continue;
 
                     const flightRow = {
@@ -325,14 +314,12 @@
             showStatus(`分析完成！共處理 ${allRows.length} 筆航班資料`, 'success');
         }
 
-        // 處理貼上的陣列資料
         function processRowsArray(rows, sourceLabel) {
             if (rows.length < 2) {
                 showStatus('貼上的資料列數不足', 'error');
                 return;
             }
 
-            // 嘗試從資料中找日期
             let date = '';
             const allText = rows.slice(0, 3).map(r => r.join(' ')).join(' ');
             const dateMatch = allText.match(/(\d{1,2})[\/\-](\d{1,2})/);
@@ -340,7 +327,6 @@
                 date = dateMatch[1].padStart(2, '0') + '/' + dateMatch[2].padStart(2, '0');
             }
 
-            // 判斷是否有標題列
             let startIndex = 0;
             const firstRowStr = rows[0].join(' ');
             if (firstRowStr.includes('機號') || firstRowStr.includes('航空公司') || firstRowStr.includes('機型') || firstRowStr.includes('檢查')) {
@@ -352,7 +338,6 @@
                 if (!row || row.length < 1) continue;
                 const cellA = (row[0] || '').trim();
                 if (!cellA || cellA.includes('機號') || cellA.includes('航空公司') || cellA.includes('注意')) continue;
-                // 跳過明顯非航班列
                 if (cellA.includes('部行政') || cellA.includes('滑油') || cellA.includes('TLB') || cellA.includes('6S') || cellA.includes('晚班')) continue;
 
                 const flightRow = {
@@ -385,11 +370,24 @@
             showStatus(`分析完成！共處理 ${allRows.length} 筆航班資料`, 'success');
         }
 
-        // 判斷航空公司
+        // ========== 修正後航空公司識別 ==========
         function detectAirline(row) {
+            const reg = (row.機號 || '').toUpperCase().trim();
             const text = [row.機號, row.來自, row.飛往, row.簽放人員, row.接機人員, row.機型, row.檢查].join(' ').toUpperCase();
 
-            // 優先使用明確的航空公司關鍵字
+            // 1) 先依機號前綴做最明確判斷
+            // 華航 CI：B-18xxx（B-181xx / B-186xx / B-180xx 等）
+            if (/^B-18\d/.test(reg)) return '華航 CI';
+            // 虎航 IT：B-50xxx（B-500xx / B-50xxx）
+            if (/^B-50\d/.test(reg)) return '虎航 IT';
+            // 泰瑞 HL：HLxxxx
+            if (/^HL\d/.test(reg)) return '泰瑞 HL/TW';
+            // 越南 VN：VN-xxxx
+            if (/^VN[-A-Z]/.test(reg)) return '越南 VN';
+            // 美聯 UA：Nxxxxx（如 N27304 / N37319）
+            if (/^N\d/.test(reg)) return '美聯 UA/N';
+
+            // 2) 再依航空公司名稱關鍵字
             for (const airline of airlineMap) {
                 for (const kw of airline.keywords) {
                     if (text.includes(kw.toUpperCase())) {
@@ -398,32 +396,25 @@
                 }
             }
 
-            // 特殊判斷：越南 VN 的機號可能以 VN- 開頭
-            if (/^VN[-A-Z]/i.test(row.機號)) return '越南 VN';
-            // 泰瑞 HL 機號可能以 HL 開頭
-            if (/^HL/i.test(row.機號)) return '泰瑞 HL/TW';
-
-            // 濟州 7C：來自/飛往有 CJU/PUS/GMP 且不是泰瑞
-            if ((text.includes('CJU') || text.includes('PUS')) && !text.includes('泰瑞') && !text.includes('HL')) {
-                return '濟州 7C';
-            }
-            // 南方 CZ：WUH 航線
+            // 3) 特殊航線判斷（避免誤判）
+            // 濟州 7C：CJU / PUS 航線
+            if ((text.includes('CJU') || text.includes('PUS')) && !text.includes('泰瑞')) return '濟州 7C';
+            // 南方 CZ：WUH 航線且非東方
             if (text.includes('WUH') && !text.includes('東方')) return '南方 CZ';
             // 東方 MU：NKG 航線
             if (text.includes('NKG')) return '東方 MU';
-            // 美聯 UA：NRT 航線且機型 B738MAX 或機號有 UA
-            if (text.includes('NRT') && (text.includes('B738MAX') || text.includes('UA'))) return '美聯 UA/N';
-            // 廈門 MF：XMN 或 FOC 航線
+            // 美聯 UA：NRT 航線且機型 B738MAX
+            if (text.includes('NRT') && text.includes('B738MAX')) return '美聯 UA/N';
+            // 廈門 MF：XMN / FOC 航線
             if (text.includes('XMN') || text.includes('FOC')) return '廈門 MF';
-            // 華航 CI：機號 B-18 開頭且不是 A321NX 的特定情況？這裡用 B-18 開頭且機型 A321NX/B738 可能為華航
-            if (/^B-18/i.test(row.機號) && !text.includes('虎航')) return '華航 CI';
-            // 虎航 IT：機號 B-50 開頭
-            if (/^B-50/i.test(row.機號) && !text.includes('越南') && !text.includes('VN')) return '虎航 IT';
+
+            // 4) 亞航 AK：常見機號 9M-xxx（馬來西亞註冊）或 AK 航班號
+            if (/^9M[-A-Z]/.test(reg) || text.includes('AK') || text.includes('AIRASIA')) return '亞航 AK';
 
             return '其他';
         }
+        // ========== 結束修正 ==========
 
-        // 建立統計資料
         function buildStats() {
             statsData = {};
             airlineOrder = [];
@@ -470,7 +461,6 @@
             });
         }
 
-        // 渲染統計表格
         function renderStatsTable() {
             const tbody = document.getElementById('statsBody');
             tbody.innerHTML = '';
@@ -501,7 +491,6 @@
             document.getElementById('statsSection').style.display = 'block';
         }
 
-        // 高亮對應的原始資料列
         function highlightRows(airline, checkType) {
             document.querySelectorAll('#rawBody tr').forEach(tr => tr.classList.remove('highlighted'));
 
@@ -530,7 +519,6 @@
             showStatus(`已高亮 ${airline} 的 ${checkType} 航班，共 ${matchedIndices.length} 筆`, 'info');
         }
 
-        // 渲染原始資料表格
         function renderRawTable() {
             const tbody = document.getElementById('rawBody');
             tbody.innerHTML = '';
@@ -561,7 +549,6 @@
             document.getElementById('actions').style.display = 'flex';
         }
 
-        // 下載CSV
         function downloadCSV() {
             if (allRows.length === 0) {
                 showStatus('沒有資料可下載', 'error');
